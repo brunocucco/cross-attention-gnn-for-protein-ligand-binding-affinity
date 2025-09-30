@@ -4,127 +4,117 @@
 
 ---
 
-## 📌 Project Overview
+## Project Overview
 
-This repository contains the implementation of a **Cross-Attention Graph Neural Network (CA-GNN)** for **protein–ligand binding affinity prediction**. The model integrates:
+This repository contains results and details about the manuscript "**Cross-Attention Graph Neural Networks with ESM-2 Embeddings for Protein-Ligand Binding Affinity Prediction**" by B. Cucco. The manuscript is in **preparation** phase, therefore the code is not yet publicly available. This repository contains preliminary results and technical details for portfolio showcase.
 
-- **Ligand molecular graphs** (via Graph Attention Networks, GAT)  
-- **Protein embeddings** (via ESM-2 protein language model)  
-- **Bidirectional multi-head cross-attention** to explicitly model protein–ligand interactions  
+The model integrates:
 
-The goal is to accurately predict binding free energies (ΔG, kcal/mol) and their standardized pKd equivalents. This work advances drug discovery pipelines by moving beyond docking-based scoring functions toward **interpretable, data-driven binding affinity prediction**.
+- **Ligand molecular graphs**: Via Graph Attention Networks (GAT).  
+- **Protein embeddings**: Via ESM-2 protein language model.  
+- **Bidirectional multi-head cross-attention**: For explicitly modeling protein–ligand interactions.  
 
----
-
-## 🚀 Why This Matters
-
-Predicting protein–ligand binding affinity is **central to drug discovery**, but classical approaches such as docking or empirical scoring often fail to generalize across diverse targets. By combining **graph neural networks** for ligands with **protein language models** for proteins, we capture both chemical structure and evolutionary/structural context. The **cross-attention mechanism** allows ligands and proteins to selectively attend to one another, mimicking the biochemical reality of binding.
-
-**Key novelties:**
-- **Bidirectional cross-attention**: explicit atom–residue interaction modeling.
-- **Integration of ESM-2 embeddings**: large-scale pretrained protein language model knowledge.
-- **Comprehensive diagnostics**: calibration curves, error vs affinity, PCA/t-SNE latent space analysis.
+The goal is to predict binding free energies (ΔG, kcal/mol) and their pKd equivalents. This work advances drug discovery workflows by extending beyond docking-based scoring functions and moving towards interpretable and data-driven binding affinity prediction.
 
 ---
 
-## 🏗️ Model Architecture
+## Why This Project Matters
+The prediction of protein–ligand binding affinities is key to drug discovery. However, classical approaches such as docking or empirical scoring often fail (or suffer) to generalize to unseen cases. By combining cross-attention mechanism, Graph Neural Networks (GNN) for ligands, and the ESM-2 language model for proteins, we develop an architecture capable of capturing both chemical and evolutionary structures (we call it CA-GNN). The cross-attention mechanism enable ligands and proteins to interact with eachother, mimicking the biochemistry of binding. The architecture developed in this project leads to metrics on-par with the state-of-the-art, while being lightweight and trainable on a Macbook M4 laptop.  
 
-The CA-GNN has four main components:
+---
+
+## Model Architecture
+The CA-GNN has four major components:
 
 1. **Ligand Encoder (GNN):**  
-   - 3 Graph Attention Network (GAT) layers  
-   - 4 attention heads per layer  
-   - Input: 8 atom features + 4 bond features → Output: 128-dim embeddings  
+   - Consists of 3 Graph Attention Network (GAT) layers. 
+   - We add 4 attention heads per layer.  
+   - Input: 8 atom features + 4 bond features. 
 
 2. **Protein Encoder (ESM-2 Compression):**  
-   - ESM-2 embeddings (320-dim per residue)  
-   - Learnable multi-head attention compressor → 16 protein tokens of 128-dim  
+   - We employ ESM-2 embeddings.  
+   - Learnable multi-head attention compressor. 
 
-3. **Cross-Attention Module:**  
-   - Bidirectional multi-head attention  
-   - Ligand atoms attend to protein tokens, and proteins attend to ligands  
+3. **Cross-Attention:**  
+   - Bidirectional multi-head attention, to model protein-ligand interaction.  
+   - Cross tokens communicate.
 
-4. **Fusion Head (Prediction MLP):**  
-   - Concatenates ligand + protein attended features  
-   - 3-layer MLP → scalar prediction of binding affinity (pKd / ΔG)  
+4. **Fusion Head:**  
+   - Concatenates ligand + protein attended features.  
+   - 3-layer Multi-Layer Perceptron (MLP), leadning to scalar prediction of binding affinity (pKd / ΔG).  
 
-**Total Parameters:** ~318k (trainable)  
-**Optimizer:** AdamW (lr=1e-3, weight decay=1e-5)  
-**Loss:** Mean Squared Error (MSE) on pKd scale  
+**Total Parameters in the model:** ~318k.  
+
+**Optimizer:** AdamW. 
+
+**Loss:** Mean Squared Error (MSE) on pKd scale. Custom loss functions are also explored.  
 
 ---
 
-## 📊 Dataset
-
-- **Source:** ChEMBL + BindingDB  
-- **Size:** 73,575 protein–ligand pairs  
-- **Proteins:** 2,259 unique sequences  
-- **Range:**  
+## Dataset
+- **Sources:** ChEMBL + BindingDB.  
+- **Size:** Approximately 74k protein–ligand pairs.  
+- **Proteins:** Approximately 2300 unique sequences.  
+- **Range considered:**  
   - pKd: 2.1 – 14.8  
   - ΔG: -20.2 to -2.9 kcal/mol  
 - **Split:** Train 70% / Validation 10% / Test 20%  
-
-The dataset is skewed toward mid-range affinities (-12 to -6 kcal/mol), reflecting experimental availability.
+- **Alternative:** Density Functional Theory (DFT) and Molecular Dynamics (MD) could be use to extend the dataset.
 
 ---
 
-## 📈 Results
+## Results
 
 ### Performance (ΔG scale, kcal/mol)
 | Split       | R²    | MAE   | RMSE  |
 |-------------|-------|-------|-------|
-| Train       | 0.448 | 1.275 | 1.673 |
-| Validation  | 0.423 | 1.313 | 1.713 |
-| Test        | 0.448 | 1.285 | 1.686 |
+| Train       | 0.46  | 1.27  | 1.67  |
+| Validation  | 0.42  | 1.31  | 1.71  |
+| Test        | 0.44  | 1.30  | 1.71  |
 
 - **Chemical Accuracy:**  
   - ±1.0 kcal/mol → 48% of predictions  
   - ±2.0 kcal/mol → 80% of predictions  
 
 ![Prediction Scatter](results/scatter.png)
-*True vs Predicted ΔG with regression-to-the-mean at extremes.*
 
 ---
 
-## 🔍 Diagnostics
+## A Few Interpretations
 
 ### Calibration
-- Strong binders underpredicted (+2.3 kcal/mol mean error)  
-- Weak binders overpredicted (-2.2 kcal/mol mean error)  
-- Driven by **data imbalance** and **heteroscedastic label noise**
+- Strong binders (<-8 kcal/mol) are underpredicted (+2.3 kcal/mol mean error).  
+- Weak binders (>-6 kcal/mol) are overpredicted (-2.2 kcal/mol mean error).  
+- Driven by data imbalance (as experimentally observed) and label noise (measurement errors for weak binders). 
 
 ### Latent Space
-- PCA/t-SNE show a **continuous affinity manifold**, not discrete clusters  
-- Errors are globally distributed (not localized to specific sub-domains)  
+- PCA/t-SNE shows a continuous affinity manifold. There are no visible islands, pattern flipping, or chemistry/protein pocket.
+- Errors are globally distributed and not localized to specific sub-domains.
+- Local neighbors in the fusion space share similar affinity.  
 
 ![Latent Space](results/latent.png)
-*PCA visualization of ligand–protein fusion space.*
 
 ---
 
-## ⚠️ Limitations & Future Work
-
-- **Representation:** Current model uses 2D ligand graphs only; adding 3D conformational or docking-derived features may improve accuracy.  
-- **Uncertainty Quantification:** Predictions are point estimates; incorporating variance outputs (heteroscedastic loss, Bayesian NNs) would make results more reliable.  
-- **Interpretability:** Attention weights can be analyzed to highlight residue–atom interactions.  
-- **Data Balance:** Calibration bias can be mitigated with stratified sampling or reweighting.  
-
----
+## Benchmark Performance
+| Split               | R²    | MAE    | RMSE  | 
+|---------------------|-------|--------|-------|
+| This model          | 0.44  |  1.30  | 1.71  |     
+| KronRLS             | 0.40  |  ---   | 0.78  |     
+| DeepDTA (CNN-Davis) | 0.63  |  ---   | 0.51  |     
 
 ## 📦 Repository Structure
-├── data/ # ChEMBL + BindingDB processed dataset
-├── models/ # CA-GNN architecture
-├── training/ # Training scripts and loops
-├── results/ # Metrics, plots, and checkpoints
-└── README.md # Project documentation
-
+```
+├── results/ # Folder containing preliminary results.
+└── README.md # This file.
+```
 
 ---
 
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
-We thank the developers of **ChEMBL**, **BindingDB**, and **ESM-2** for providing open access to high-quality datasets and pretrained models.
+We thank the developers of **ChEMBL** and **BindingDB** for providing open access to high-quality datasets.
 
 ---
 
@@ -136,7 +126,7 @@ See the [LICENSE](LICENSE) file for more details.
 
 ---
 
-## 📬 Citation
+## Citation
 
 If you use this repository, please cite:
 
