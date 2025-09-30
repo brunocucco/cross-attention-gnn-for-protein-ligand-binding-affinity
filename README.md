@@ -19,7 +19,7 @@ The goal is to predict binding free energies (ΔG, kcal/mol) and their pKd equiv
 ---
 
 ## Why This Project Matters
-The prediction of protein–ligand binding affinities is key to drug discovery. However, classical approaches such as docking or empirical scoring often fail (or suffer) to generalize to unseen cases. By combining cross-attention mechanism, Graph Neural Networks (GNN) for ligands, and the ESM-2 language model for proteins, we develop an architecture capable of capturing both chemical and evolutionary structures (we call it CA-GNN). The cross-attention mechanism enable ligands and proteins to interact with eachother, mimicking the biochemistry of binding. The architecture developed in this project leads to metrics on-par with the state-of-the-art, while being lightweight and trainable on a Macbook M4 laptop.  
+The prediction of protein–ligand binding affinities is key to drug discovery. However, classical approaches such as docking or empirical scoring often fail (or suffer) to generalize to unseen cases. By combining cross-attention mechanism, Graph Neural Networks (GNN) for ligands, and the ESM-2 language model for proteins, we develop an architecture capable of capturing both chemical and evolutionary structure. The cross-attention mechanism enable ligands and proteins to interact with eachother, mimicking the biochemistry of binding. The architecture developed in this project leads to metrics on-par with the state-of-the-art, while being lightweight and trainable on a Macbook M4 laptop.  
 
 ---
 
