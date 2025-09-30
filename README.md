@@ -1,93 +1,144 @@
 # Cross-Attention Graph Neural Networks for Protein–Ligand Binding Affinity Prediction
 
+![t-SNE Analysis](results/tsne.png)
+
+---
+
+## 📌 Project Overview
+
+This repository contains the implementation of a **Cross-Attention Graph Neural Network (CA-GNN)** for **protein–ligand binding affinity prediction**. The model integrates:
+
+- **Ligand molecular graphs** (via Graph Attention Networks, GAT)  
+- **Protein embeddings** (via ESM-2 protein language model)  
+- **Bidirectional multi-head cross-attention** to explicitly model protein–ligand interactions  
+
+The goal is to accurately predict binding free energies (ΔG, kcal/mol) and their standardized pKd equivalents. This work advances drug discovery pipelines by moving beyond docking-based scoring functions toward **interpretable, data-driven binding affinity prediction**.
+
+---
+
+## 🚀 Why This Matters
+
+Predicting protein–ligand binding affinity is **central to drug discovery**, but classical approaches such as docking or empirical scoring often fail to generalize across diverse targets. By combining **graph neural networks** for ligands with **protein language models** for proteins, we capture both chemical structure and evolutionary/structural context. The **cross-attention mechanism** allows ligands and proteins to selectively attend to one another, mimicking the biochemical reality of binding.
+
+**Key novelties:**
+- **Bidirectional cross-attention**: explicit atom–residue interaction modeling.
+- **Integration of ESM-2 embeddings**: large-scale pretrained protein language model knowledge.
+- **Comprehensive diagnostics**: calibration curves, error vs affinity, PCA/t-SNE latent space analysis.
+
+---
+
+## 🏗️ Model Architecture
+
+The CA-GNN has four main components:
+
+1. **Ligand Encoder (GNN):**  
+   - 3 Graph Attention Network (GAT) layers  
+   - 4 attention heads per layer  
+   - Input: 8 atom features + 4 bond features → Output: 128-dim embeddings  
+
+2. **Protein Encoder (ESM-2 Compression):**  
+   - ESM-2 embeddings (320-dim per residue)  
+   - Learnable multi-head attention compressor → 16 protein tokens of 128-dim  
+
+3. **Cross-Attention Module:**  
+   - Bidirectional multi-head attention  
+   - Ligand atoms attend to protein tokens, and proteins attend to ligands  
+
+4. **Fusion Head (Prediction MLP):**  
+   - Concatenates ligand + protein attended features  
+   - 3-layer MLP → scalar prediction of binding affinity (pKd / ΔG)  
+
+**Total Parameters:** ~318k (trainable)  
+**Optimizer:** AdamW (lr=1e-3, weight decay=1e-5)  
+**Loss:** Mean Squared Error (MSE) on pKd scale  
+
+---
+
+## 📊 Dataset
+
+- **Source:** ChEMBL + BindingDB  
+- **Size:** 73,575 protein–ligand pairs  
+- **Proteins:** 2,259 unique sequences  
+- **Range:**  
+  - pKd: 2.1 – 14.8  
+  - ΔG: -20.2 to -2.9 kcal/mol  
+- **Split:** Train 70% / Validation 10% / Test 20%  
+
+The dataset is skewed toward mid-range affinities (-12 to -6 kcal/mol), reflecting experimental availability.
+
+---
+
+## 📈 Results
+
+### Performance (ΔG scale, kcal/mol)
+| Split       | R²    | MAE   | RMSE  |
+|-------------|-------|-------|-------|
+| Train       | 0.448 | 1.275 | 1.673 |
+| Validation  | 0.423 | 1.313 | 1.713 |
+| Test        | 0.448 | 1.285 | 1.686 |
+
+- **Chemical Accuracy:**  
+  - ±1.0 kcal/mol → 48% of predictions  
+  - ±2.0 kcal/mol → 80% of predictions  
+
+![Prediction Scatter](results/scatter.png)
+*True vs Predicted ΔG with regression-to-the-mean at extremes.*
+
+---
+
+## 🔍 Diagnostics
+
+### Calibration
+- Strong binders underpredicted (+2.3 kcal/mol mean error)  
+- Weak binders overpredicted (-2.2 kcal/mol mean error)  
+- Driven by **data imbalance** and **heteroscedastic label noise**
+
+### Latent Space
+- PCA/t-SNE show a **continuous affinity manifold**, not discrete clusters  
+- Errors are globally distributed (not localized to specific sub-domains)  
+
+![Latent Space](results/latent.png)
+*PCA visualization of ligand–protein fusion space.*
+
+---
+
+## ⚠️ Limitations & Future Work
+
+- **Representation:** Current model uses 2D ligand graphs only; adding 3D conformational or docking-derived features may improve accuracy.  
+- **Uncertainty Quantification:** Predictions are point estimates; incorporating variance outputs (heteroscedastic loss, Bayesian NNs) would make results more reliable.  
+- **Interpretability:** Attention weights can be analyzed to highlight residue–atom interactions.  
+- **Data Balance:** Calibration bias can be mitigated with stratified sampling or reweighting.  
+
+---
+
+## 📦 Repository Structure
+├── data/ # ChEMBL + BindingDB processed dataset
+├── models/ # CA-GNN architecture
+├── training/ # Training scripts and loops
+├── results/ # Metrics, plots, and checkpoints
+└── README.md # Project documentation
 
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## 🙏 Acknowledgments
 
-## Add your files
+We thank the developers of **ChEMBL**, **BindingDB**, and **ESM-2** for providing open access to high-quality datasets and pretrained models.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
-```
-cd existing_repo
-git remote add origin https://gitlab.com/bcucco/cross-attention-gnn-for-protein-ligand-binding-affinity.git
-git branch -M main
-git push -uf origin main
-```
+# License
+This project is protected under the terms impose on its license.
+See the [LICENSE](LICENSE) file for more details.
 
-## Integrate with your tools
+![License](https://img.shields.io/badge/license-Custom-lightgrey.svg)
 
-- [ ] [Set up project integrations](https://gitlab.com/bcucco/cross-attention-gnn-for-protein-ligand-binding-affinity/-/settings/integrations)
+---
 
-## Collaborate with your team
+## 📬 Citation
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+If you use this repository, please cite:
 
-## Test and Deploy
+**Bruno Cucco.** *Cross-Attention Graph Neural Networks for Protein–Ligand Binding Affinity Prediction*. University of Texas at Austin, 2025.
 
-Use the built-in continuous integration in GitLab.
-
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
